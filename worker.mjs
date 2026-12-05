@@ -1,57 +1,79 @@
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    
-    // Якщо це вже запит на цільові маршрути /user/ або /bot/
-    if (url.pathname === '/user/' || url.pathname === '/user') {
-      return new Response(getUserPage(), {
-        headers: { 'Content-Type': 'text/html; charset=utf-8' }
-      });
+    const pathname = url.pathname;
+
+    // 1. Статичні ресурси бота (CSS, JS, картинки тощо)
+    if (pathname.startsWith('/bot/assets/')) {
+      return env.ASSETS.fetch(request);
     }
 
-    if (url.pathname === '/bot/' || url.pathname === '/bot') {
-      return new Response(getBotPage(), {
-        headers: { 'Content-Type': 'text/html; charset=utf-8' }
-      });
+    // 2. Явний запит сторінки бота
+    if (pathname === '/bot' || pathname === '/bot/' || pathname === '/bot/index.html') {
+      return serveAsset(env, request, '/bot/index.html');
     }
 
-    // 1. Перевірка параметрів запиту на сервері (Edge)
+    // 3. Явний запит сторінки користувача — пускаємо лише після проходження дії (cookie)
+    if (pathname === '/user' || pathname === '/user/' || pathname === '/user/index.html') {
+      const cookies = parseCookies(request.headers.get('Cookie') || '');
+      if (cookies.human_ok === '1') {
+        return serveAsset(env, request, '/user/index.html');
+      }
+      return serveAsset(env, request, '/bot/index.html');
+    }
+
+    // 4. Перевірка серверних умов на вході
     const hasGclid = Boolean(url.searchParams.get('gclid')?.trim());
     const hasReferer = Boolean(request.headers.get('Referer')?.trim());
-    
-    // Cloudflare автоматично визначає країну в об'єкті request.cf
     const country = request.cf?.country || '';
     const isArgentina = country === 'AR';
 
-    // Базова перевірка на бота (User-Agent + Cloudflare Bot Score, якщо доступний на тарифі)
     const ua = (request.headers.get('User-Agent') || '').toLowerCase();
     const isBotUA = /bot|crawl|spider|slurp|headless|curl|wget|python/i.test(ua);
     const botScore = request.cf?.botManagement?.score;
     const isHumanServerSide = !isBotUA && (botScore === undefined || botScore > 30);
 
-    // Збираємо список відсутніх серверних умов
     const serverMissed = [];
     if (!hasGclid) serverMissed.push('gclid');
     if (!hasReferer) serverMissed.push('Referer');
     if (!isArgentina) serverMissed.push(`країна AR (поточна: ${country || 'невідомо'})`);
     if (!isHumanServerSide) serverMissed.push('ознака людини (серверна перевірка)');
 
-    // Якщо серверні умови вже не виконані — одразу віддаємо сторінку для ботів
-    // (Або можна віддати проміжну сторінку, як у вашому демо, щоб показати причину)
+    // Якщо серверні умови не виконані — віддаємо /bot/index.html
     if (serverMissed.length > 0) {
-      return new Response(getBotPage(serverMissed), {
-        headers: { 'Content-Type': 'text/html; charset=utf-8' }
+      const res = await serveAsset(env, request, '/bot/index.html');
+      const headers = new Headers(res.headers);
+      headers.set('X-Filter-Missed', encodeURIComponent(serverMissed.join(', ')));
+      return new Response(res.body, {
+        status: res.status,
+        statusText: res.statusText,
+        headers
       });
     }
 
-    // Якщо серверні умови виконані, віддаємо проміжну сторінку для перевірки дії (клік або свайп)
+    // 5. Якщо серверні умови виконані — віддаємо екран перевірки дії (клік / свайп)
     return new Response(getChallengePage(url.search), {
       headers: { 'Content-Type': 'text/html; charset=utf-8' }
     });
   }
 };
 
-// Проміжна сторінка перевірки взаємодії (клік / свайп)
+async function serveAsset(env, request, assetPath) {
+  const assetUrl = new URL(assetPath, request.url);
+  return env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+}
+
+function parseCookies(cookieHeader) {
+  const result = {};
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx > -1) {
+      result[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
+    }
+  }
+  return result;
+}
+
 function getChallengePage(searchParams) {
   return `<!doctype html>
 <html lang="uk">
@@ -85,7 +107,7 @@ function getChallengePage(searchParams) {
     function proceed() {
       if (triggered) return;
       triggered = true;
-      // Перенаправляємо на /user/ зі збереженням query-параметрів (наприклад, gclid)
+      document.cookie = 'human_ok=1; Path=/; Max-Age=3600; SameSite=Lax';
       window.location.replace('/user/' + ${JSON.stringify(searchParams)});
     }
 
@@ -109,62 +131,6 @@ function getChallengePage(searchParams) {
       start = null;
     };
   </script>
-</body>
-</html>`;
-}
-
-// Сторінка для користувача (/user/)
-function getUserPage() {
-  return `<!doctype html>
-<html lang="uk">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Кампанію знайдено</title>
-  <style>
-    body{margin:0;background:#eef3ff;color:#123936;font:1.15rem system-ui}
-    main{max-width:42rem;margin:15vh auto;padding:2rem}
-    small{letter-spacing:.12em}
-    h1{font-size:clamp(2rem,6vw,4rem)}
-    a{color:#056358}
-  </style>
-</head>
-<body>
-  <main>
-    <small>NEWSWIRES.PICS · USER</small>
-    <h1>Кампанію знайдено</h1>
-    <a href="/">Головна</a> · <a href="/go/AbCd1234">Тест кампанії</a>
-  </main>
-</body>
-</html>`;
-}
-
-// Сторінка для бота (/bot/)
-function getBotPage(missed = []) {
-  const reasonHtml = missed.length 
-    ? `<p style="color:#5c726f;font-size:0.95rem">Причина фільтрації: ${missed.join(', ')}</p>` 
-    : '';
-  return `<!doctype html>
-<html lang="uk">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Головна сторінка</title>
-  <style>
-    body{margin:0;background:#edf4f2;color:#123936;font:1.15rem system-ui}
-    main{max-width:42rem;margin:15vh auto;padding:2rem}
-    small{letter-spacing:.12em}
-    h1{font-size:clamp(2rem,6vw,4rem)}
-    a{color:#056358}
-  </style>
-</head>
-<body>
-  <main>
-    <small>NEWSWIRES.PICS · BOT</small>
-    <h1>Головна сторінка</h1>
-    ${reasonHtml}
-    <a href="/">Головна</a> · <a href="/go/AbCd1234">Тест кампанії</a>
-  </main>
 </body>
 </html>`;
 }
