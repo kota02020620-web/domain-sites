@@ -51,9 +51,10 @@ export default {
 
 async function serveAsset(env, request, assetPath, missed = []) {
   const assetUrl = new URL(assetPath, request.url);
-  const res = await env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+  const res = await env.ASSETS.fetch(new Request(assetUrl.toString()));
 
   const headers = new Headers(res.headers);
+  headers.delete('Location');
   if (missed.length > 0) {
     headers.set('X-Filter-Missed', encodeURIComponent(missed.join(', ')));
   } else {
@@ -61,8 +62,7 @@ async function serveAsset(env, request, assetPath, missed = []) {
   }
 
   return new Response(res.body, {
-    status: res.status,
-    statusText: res.statusText,
+    status: res.status === 308 || res.status === 301 ? 200 : res.status,
     headers
   });
 }
