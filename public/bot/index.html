@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verificación de conexión · Newswires</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100svh;display:grid;place-items:center;padding:18px;
+  font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#082c3a;
+  background:
+    radial-gradient(1000px 560px at 10% -10%, #bfe3ef 0%, transparent 60%),
+    radial-gradient(900px 600px at 110% 15%, #dff4f1 0%, transparent 55%),
+    linear-gradient(180deg,#eaf7f6,#cfeef0 55%,#a9ddea);
+  overflow:hidden;position:relative;
+}
+.wave{position:fixed;left:0;width:200%;height:140px;opacity:.5;animation:drift 9s linear infinite}
+.wave.w2{bottom:-10px;opacity:.35;animation-duration:13s;animation-direction:reverse}
+.wave.w3{bottom:-20px;opacity:.22;animation-duration:17s}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+main{
+  position:relative;z-index:1;width:min(100%,460px);padding:clamp(28px,6vw,48px) clamp(24px,6vw,42px);
+  background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+  border-radius:28px;border:1px solid #ffffff;
+  box-shadow:0 30px 70px -20px rgba(9,70,95,.28), 0 2px 8px rgba(9,70,95,.08);
+  text-align:center;overflow:hidden;
+}
+main::before{
+  content:"";position:absolute;inset:0 0 auto 0;height:5px;
+  background:linear-gradient(90deg,#0a6e8a,#2fb3c7,#5fd6c9);
+}
+.badge{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;
+  background:#e1f3f6;color:#0a6e8a;font-size:12px;font-weight:800;letter-spacing:.14em;
+  margin-bottom:22px;
+}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:#1fb6c9;box-shadow:0 0 0 4px #1fb6c922;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.ring{width:58px;height:58px;margin:0 auto 24px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:4;stroke-linecap:round}
+.ring .track{stroke:#d3edf1}
+.ring .bar{stroke:#0a6e8a;stroke-dasharray:150;stroke-dashoffset:150;animation:fill 1.2s ease forwards}
+@keyframes fill{to{stroke-dashoffset:18}}
+h1{font-size:clamp(24px,5.5vw,30px);line-height:1.2;margin:0 0 10px;letter-spacing:-.01em}
+p{margin:0 0 30px;color:#345b68;font-size:15.5px}
+a.cta{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  background:linear-gradient(180deg,#139bb3,#0a6e8a);color:#fff;text-decoration:none;
+  font-weight:700;letter-spacing:.01em;border-radius:14px;padding:16px 22px;
+  box-shadow:0 10px 24px -8px rgba(10,110,138,.55);transition:transform .15s ease, box-shadow .15s ease;
+}
+a.cta:hover{transform:translateY(-1px);box-shadow:0 14px 28px -8px rgba(10,110,138,.6)}
+a.cta:focus-visible{outline:3px solid #d58413;outline-offset:4px}
+a.cta svg{width:18px;height:18px;transition:transform .15s ease}
+a.cta:hover svg{transform:translateX(3px)}
+footer{margin-top:20px;font-size:12px;color:#5d8894;letter-spacing:.04em}
+</style></head>
+<body>
+<svg class="wave w1" viewBox="0 0 1600 140" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0,70 C200,10 400,120 600,70 C800,20 1000,110 1200,70 C1400,30 1500,80 1600,70 L1600,140 L0,140 Z" fill="#2fb3c7"/></svg>
+<svg class="wave w2" viewBox="0 0 1600 140" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0,90 C250,40 450,130 700,80 C950,30 1150,120 1400,80 C1500,65 1550,75 1600,80 L1600,140 L0,140 Z" fill="#0a6e8a"/></svg>
+<svg class="wave w3" viewBox="0 0 1600 140" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0,100 C300,60 500,130 800,90 C1100,50 1300,120 1600,90 L1600,140 L0,140 Z" fill="#083b4c"/></svg>
+<main>
+<div class="badge"><span class="dot"></span>NEWSWIRES.PICS</div>
+<div class="ring">
+  <svg viewBox="0 0 56 56">
+    <circle class="track" cx="28" cy="28" r="24"/>
+    <circle class="bar" cx="28" cy="28" r="24"/>
+  </svg>
+</div>
+<h1>Comprobando tu conexión</h1>
+<p>Esto solo tomará un momento. Si no avanzas automáticamente, continúa manualmente.</p>
+<a id="go" class="cta" href="/user/">
+  Continuar
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+</a>
+<footer>Conexión segura</footer>
+</main>
+<script>
+setTimeout(() => { location.assign(document.getElementById('go').href); }, 1300);
+</script>
+</body></html>
