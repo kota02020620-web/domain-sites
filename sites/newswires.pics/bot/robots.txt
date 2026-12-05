@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://newsnewser.shop/sitemap.xml
