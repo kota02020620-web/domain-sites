@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://newsreports.pics/sitemap.xml
