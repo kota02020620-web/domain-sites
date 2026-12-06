@@ -17,7 +17,7 @@ export default {
     const hasReferer = Boolean(request.headers.get('Referer')?.trim());
 
     const country = request.cf?.country || '';
-    const isArgentina = country === 'AR';
+    const isArgentina = country === 'GH';
 
     const ua = (request.headers.get('User-Agent') || '').toLowerCase();
     const isBotUA = /bot|crawl|spider|slurp|headless|curl|wget|python/i.test(ua);
